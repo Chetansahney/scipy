@@ -3946,7 +3946,10 @@ class gengamma_gen(rv_continuous):
 
     def _munp(self, n, a, c):
         # Pochhammer symbol: sc.pocha,n) = gamma(a+n)/gamma(a)
-        return sc.poch(a, n*1.0/c)
+        # The n-th moment exists only for a + n/c > 0.
+        return xpx.apply_where(a + n/c > 0, (a, c),
+                               lambda a, c: sc.poch(a, n*1.0/c),
+                               fill_value=np.inf)
 
     def _entropy(self, a, c):
         def regular(a, c):
@@ -5742,7 +5745,9 @@ class invweibull_gen(rv_continuous):
         return (-np.log1p(-p))**(-1/c)
 
     def _munp(self, n, c):
-        return sc.gamma(1 - n / c)
+        # The n-th moment exists only for c > n.
+        return xpx.apply_where(c > n, c, lambda c: sc.gamma(1 - n / c),
+                               fill_value=np.inf)
 
     def _entropy(self, c):
         return 1+_EULER + _EULER / c - np.log(c)

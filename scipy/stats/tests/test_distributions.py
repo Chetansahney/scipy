@@ -9038,6 +9038,15 @@ class TestGenGamma:
         # gh-24574 reported a broadcasting error when `x` included 0s.
         assert_allclose(stats.gengamma.logpdf([0, 1, 1], 1, -1), [-np.inf, -1, -1])
 
+    def test_gengamma_infinite_moments(self):
+        # For c < 0, the n-th moment exists only for a + n/c > 0; previously
+        # a finite (even negative) value was returned otherwise.
+        a, c = 5, -0.3
+        assert_allclose(stats.gengamma.mean(a, c), special.poch(a, 1/c))
+        assert_equal(stats.gengamma.var(a, c), np.inf)
+        assert_equal(stats.gengamma.moment(2, a, c), np.inf)
+        assert_equal(stats.gengamma.mean(0.4416, -0.3119), np.inf)
+
 
 def test_ksone_fit_freeze():
     # Regression test for ticket #1638.
@@ -9783,6 +9792,16 @@ def test_invweibull_sf(x, c, expected):
 def test_invweibull_isf(p, c, expected):
     computed = stats.invweibull.isf(p, c)
     assert_allclose(computed, expected, rtol=1e-15)
+
+
+@pytest.mark.parametrize('c', [0.5, 1, 1.5, 2, 2.5])
+def test_invweibull_moments(c):
+    # The n-th moment exists only for c > n; previously a finite (even
+    # negative) value was returned otherwise.
+    mean = special.gamma(1 - 1/c) if c > 1 else np.inf
+    var = special.gamma(1 - 2/c) - mean**2 if c > 2 else np.inf
+    assert_allclose(stats.invweibull.mean(c), mean)
+    assert_allclose(stats.invweibull.var(c), var)
 
 
 @pytest.mark.parametrize(
